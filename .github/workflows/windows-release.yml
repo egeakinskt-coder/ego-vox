@@ -1,0 +1,48 @@
+name: Build EGO VOX for Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "run_ego_vox.py"
+      - "requirements.txt"
+      - "installer.iss"
+      - ".github/workflows/windows-release.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Build application
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "src"
+          pyinstaller --noconfirm --clean --windowed --name "EGO VOX" --collect-all PySide6 --collect-all soundfile run_ego_vox.py
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: EGO-VOX-Windows-0.1.0
+          path: |
+            dist/EGO VOX/
+            installer_output/EGO_VOX_Setup_0.1.0.exe
+          if-no-files-found: error
+          retention-days: 14
